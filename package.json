@@ -1,0 +1,31 @@
+{
+  "name": "ecommerce-full-stack",
+  "version": "1.0.0",
+  "description": "Full-stack e-commerce application with API, Web, and Admin panel",
+  "private": true,
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:api dev:web dev:admin",
+    "dev:api": "cd apps/api && npm run dev",
+    "dev:web": "cd apps/web && npm run dev",
+    "dev:admin": "cd apps/admin && npm run dev",
+    "install:all": "npm install && cd apps/api && npm install && cd ../web && npm install && cd ../admin && npm install",
+    "build": "npm-run-all --parallel build:api build:web build:admin",
+    "build:api": "cd apps/api && npm run build",
+    "build:web": "cd apps/web && npm run build",
+    "build:admin": "cd apps/admin && npm run build"
+  },
+  "keywords": [
+    "ecommerce",
+    "full-stack",
+    "express",
+    "nextjs",
+    "react",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "npm-run-all": "^4.1.5"
+  }
+}
+

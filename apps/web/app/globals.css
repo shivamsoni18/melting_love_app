@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+body {
+  background-color: #f5f7f9; /* Soft neutral fallback color */
+  background-image: url('/melting_candles_background.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Add overlay for better readability - reduced opacity to show background */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.7);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Ensure navbar is crisp and above overlay */
+nav {
+  position: relative;
+  z-index: 50;
+  background-color: #000000 !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* Ensure content is readable over background */
+main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ensure white cards are more visible */
+.bg-white {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Remove spinner arrows from number inputs */
+input[type="number"] {
+  -moz-appearance: textfield; /* Firefox */
+  appearance: textfield; /* Standard */
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none; /* Chrome, Safari, Edge */
+  margin: 0;
+}
+
+/* Prevent design from shrinking on small screens */
+html {
+  min-width: 320px; /* Minimum width for mobile devices */
+}
+
+body {
+  min-width: 320px;
+  overflow-x: auto; /* Allow horizontal scroll if needed */
+}
+
+/* Prevent table cells from shrinking too much */
+table {
+  min-width: 600px; /* Minimum table width */
+}
+
+/* Ensure main content doesn't shrink */
+main {
+  min-width: 0; /* Allow flex shrinking but prevent content collapse */
+}
+
+/* Responsive text sizing - prevent text from becoming too small */
+@media (max-width: 640px) {
+  body {
+    font-size: 14px; /* Minimum readable font size */
+  }
+  
+  h1, h2, h3 {
+    font-size: clamp(1.25rem, 4vw, 2rem); /* Responsive heading sizes */
+  }
+}
+
+/* Marquee animation for announcement bar */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: inline-block;
+  animation: marquee 20s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
