@@ -144,15 +144,17 @@ export const prepareVideoForUpload = async (file: File): Promise<Blob> => {
  */
 export const uploadVideoToCloudinary = async (
   videoBlob: Blob,
-  cloudinaryUrl: string,
+  cloudName: string,
   uploadPreset: string,
   onProgress?: (progress: number) => void
 ): Promise<string> => {
   return new Promise((resolve, reject) => {
+    // Construct Cloudinary URL from cloud name
+    const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`;
+    
     const formData = new FormData();
     formData.append('file', videoBlob);
     formData.append('upload_preset', uploadPreset);
-    formData.append('resource_type', 'video');
 
     const xhr = new XMLHttpRequest();
     

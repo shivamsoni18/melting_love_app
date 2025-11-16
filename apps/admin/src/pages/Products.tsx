@@ -243,11 +243,11 @@ export default function Products() {
     setUploadProgress({ uploading: true, progress: 0, message: 'Processing videos...' })
     
     try {
-      const CLOUDINARY_URL = import.meta.env.VITE_CLOUDINARY_URL
+      const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
       const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
       
-      if (!CLOUDINARY_URL || !UPLOAD_PRESET) {
-        throw new Error('Cloudinary configuration missing')
+      if (!CLOUDINARY_CLOUD_NAME || !UPLOAD_PRESET) {
+        throw new Error('Cloudinary configuration missing. Please check your .env file.')
       }
 
       const uploadPromises = files.map(async (file, index) => {
@@ -263,7 +263,7 @@ export default function Products() {
         // Upload to Cloudinary
         const url = await uploadVideoToCloudinary(
           compressedVideo,
-          CLOUDINARY_URL,
+          CLOUDINARY_CLOUD_NAME,
           UPLOAD_PRESET,
           (progress) => {
             setUploadProgress({ 
