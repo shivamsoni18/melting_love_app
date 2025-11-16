@@ -2,7 +2,7 @@ import Product from "../models/Product.js";
 
 export const createProduct = async (req, res) => {
   try {
-    const { name, description, price, images, stock, category, offer } = req.body;
+    const { name, description, price, images, videos, stock, category, offer } = req.body;
 
     if (!name || !description || !price || !category) {
       return res.status(400).json({ error: "Required fields missing" });
@@ -13,6 +13,7 @@ export const createProduct = async (req, res) => {
       description,
       price,
       images: images || [],
+      videos: videos || [],
       stock: stock || 0,
       category,
       offer: offer || '',
@@ -48,7 +49,7 @@ export const getProductById = async (req, res) => {
 
 export const updateProduct = async (req, res) => {
   try {
-    const { name, description, price, images, stock, category, offer } = req.body;
+    const { name, description, price, images, videos, stock, category, offer } = req.body;
 
     if (!name || !description || !price || !category) {
       return res.status(400).json({ error: "Required fields missing" });
@@ -61,6 +62,7 @@ export const updateProduct = async (req, res) => {
         description,
         price,
         images: images || [],
+        videos: videos || [],
         stock: stock || 0,
         category,
         offer: offer || '',

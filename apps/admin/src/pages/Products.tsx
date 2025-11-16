@@ -3,6 +3,7 @@ import axios from 'axios'
 import { authService } from '../utils/auth'
 import { uploadImages } from '../utils/uploadImage'
 import { getApiUrl } from '../utils/config'
+import { prepareVideoForUpload, uploadVideoToCloudinary, validateVideoDuration } from '../utils/videoCompression'
 
 const CATEGORIES = [
   'Electronics',
@@ -26,6 +27,9 @@ export default function Products() {
   const [selectedImages, setSelectedImages] = useState([])
   const [imagePreviewUrls, setImagePreviewUrls] = useState([])
   const [existingImageUrls, setExistingImageUrls] = useState([]) // For existing product images
+  const [selectedVideos, setSelectedVideos] = useState([])
+  const [videoPreviewUrls, setVideoPreviewUrls] = useState([])
+  const [existingVideoUrls, setExistingVideoUrls] = useState([]) // For existing product videos
   const [uploadProgress, setUploadProgress] = useState({ uploading: false, progress: 0, message: '' })
   
   // Filter and search states
@@ -43,6 +47,7 @@ export default function Products() {
     category: '',
     stock: '',
     images: '',
+    videos: '',
     offer: ''
   })
 
@@ -137,6 +142,32 @@ export default function Products() {
     setImagePreviewUrls(previews)
   }
 
+  // Handle video selection
+  const handleVideoChange = async (e) => {
+    const files = Array.from(e.target.files)
+    
+    try {
+      // Validate each video
+      for (const file of files) {
+        const duration = await validateVideoDuration(file)
+        if (duration > 15) {
+          alert(`❌ Video "${file.name}" is ${duration.toFixed(1)}s long. Maximum duration is 15 seconds.`)
+          e.target.value = '' // Clear the file input
+          return
+        }
+      }
+      
+      setSelectedVideos(files)
+      
+      // Create preview URLs
+      const previews = files.map(file => URL.createObjectURL(file))
+      setVideoPreviewUrls(previews)
+    } catch (error) {
+      alert(`❌ Error validating videos: ${error.message}`)
+      e.target.value = ''
+    }
+  }
+
   // Remove selected image (new upload)
   const removeImage = (index) => {
     const newImages = selectedImages.filter((_, i) => i !== index)
@@ -146,6 +177,17 @@ export default function Products() {
     
     // Revoke object URLs to free memory
     URL.revokeObjectURL(imagePreviewUrls[index])
+  }
+
+  // Remove selected video (new upload)
+  const removeVideo = (index) => {
+    const newVideos = selectedVideos.filter((_, i) => i !== index)
+    const newPreviews = videoPreviewUrls.filter((_, i) => i !== index)
+    setSelectedVideos(newVideos)
+    setVideoPreviewUrls(newPreviews)
+    
+    // Revoke object URLs to free memory
+    URL.revokeObjectURL(videoPreviewUrls[index])
   }
 
   // Remove existing image (from product)
@@ -165,6 +207,23 @@ export default function Products() {
     }))
   }
 
+  // Remove existing video (from product)
+  const removeExistingVideo = (index) => {
+    const newUrls = existingVideoUrls.filter((_, i) => i !== index)
+    setExistingVideoUrls(newUrls)
+    
+    // Update formData.videos to reflect removed video
+    const updatedVideos = existingVideoUrls
+      .filter((_, i) => i !== index)
+      .concat(videoPreviewUrls.map(() => '')) // Keep placeholders for new videos
+      .filter(url => url)
+    
+    setFormData(prev => ({
+      ...prev,
+      videos: updatedVideos.join(', ')
+    }))
+  }
+
   // Upload images to Cloudinary
   const uploadImagesToCloudinary = async (files) => {
     setUploadProgress({ uploading: true, progress: 0, message: 'Uploading images...' })
@@ -172,6 +231,54 @@ export default function Products() {
     try {
       const urls = await uploadImages(files)
       setUploadProgress({ uploading: false, progress: 100, message: 'Upload complete!' })
+      return urls
+    } catch (error) {
+      setUploadProgress({ uploading: false, progress: 0, message: '' })
+      throw error
+    }
+  }
+
+  // Upload videos to Cloudinary
+  const uploadVideosToCloudinary = async (files) => {
+    setUploadProgress({ uploading: true, progress: 0, message: 'Processing videos...' })
+    
+    try {
+      const CLOUDINARY_URL = import.meta.env.VITE_CLOUDINARY_URL
+      const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+      
+      if (!CLOUDINARY_URL || !UPLOAD_PRESET) {
+        throw new Error('Cloudinary configuration missing')
+      }
+
+      const uploadPromises = files.map(async (file, index) => {
+        // Validate and compress video
+        const compressedVideo = await prepareVideoForUpload(file)
+        
+        setUploadProgress({ 
+          uploading: true, 
+          progress: (index / files.length) * 50, 
+          message: `Uploading video ${index + 1} of ${files.length}...` 
+        })
+        
+        // Upload to Cloudinary
+        const url = await uploadVideoToCloudinary(
+          compressedVideo,
+          CLOUDINARY_URL,
+          UPLOAD_PRESET,
+          (progress) => {
+            setUploadProgress({ 
+              uploading: true, 
+              progress: ((index / files.length) * 50) + (progress * 0.5 / files.length), 
+              message: `Uploading video ${index + 1} of ${files.length}... ${Math.round(progress)}%` 
+            })
+          }
+        )
+        
+        return url
+      })
+
+      const urls = await Promise.all(uploadPromises)
+      setUploadProgress({ uploading: false, progress: 100, message: 'Videos uploaded!' })
       return urls
     } catch (error) {
       setUploadProgress({ uploading: false, progress: 0, message: '' })
@@ -191,6 +298,7 @@ export default function Products() {
 
     try {
       let imageUrls = []
+      let videoUrls = []
       
       // Combine existing images (if editing) with new uploads
       if (existingImageUrls.length > 0) {
@@ -213,6 +321,27 @@ export default function Products() {
         imageUrls = formData.images.split(',').map(img => img.trim()).filter(img => img.length > 0)
       }
 
+      // Combine existing videos (if editing) with new uploads
+      if (existingVideoUrls.length > 0) {
+        videoUrls = [...existingVideoUrls]
+      }
+      
+      // If new videos are selected, upload them to Cloudinary
+      if (selectedVideos.length > 0) {
+        try {
+          const newVideoUrls = await uploadVideosToCloudinary(selectedVideos)
+          videoUrls = [...videoUrls, ...newVideoUrls]
+        } catch (uploadError) {
+          alert(`❌ Video upload failed: ${uploadError.message}\n\nPlease ensure videos are max 15 seconds and try again.`)
+          return
+        }
+      }
+      
+      // Fallback: if no existing videos and no new uploads, check URL input
+      if (videoUrls.length === 0 && formData.videos) {
+        videoUrls = formData.videos.split(',').map(vid => vid.trim()).filter(vid => vid.length > 0)
+      }
+
       // Prepare product data matching API format
       const productData = {
         name: formData.name.trim(),
@@ -221,6 +350,7 @@ export default function Products() {
         category: formData.category.trim(),
         stock: parseInt(formData.stock) || 0,
         images: imageUrls,
+        videos: videoUrls,
         offer: formData.offer.trim()
       }
 
@@ -244,6 +374,7 @@ export default function Products() {
 
       // Clean up object URLs before clearing
       imagePreviewUrls.forEach(url => URL.revokeObjectURL(url))
+      videoPreviewUrls.forEach(url => URL.revokeObjectURL(url))
       
       // Reset form and refresh list
       setFormData({
@@ -253,11 +384,15 @@ export default function Products() {
         category: '',
         stock: '',
         images: '',
+        videos: '',
         offer: ''
       })
       setSelectedImages([])
       setImagePreviewUrls([])
       setExistingImageUrls([])
+      setSelectedVideos([])
+      setVideoPreviewUrls([])
+      setExistingVideoUrls([])
       setUploadProgress({ uploading: false, progress: 0, message: '' })
       setShowForm(false)
       setEditingProduct(null)
@@ -311,13 +446,17 @@ export default function Products() {
       category: product.category || '',
       stock: product.stock || '',
       images: product.images ? product.images.join(', ') : '',
+      videos: product.videos ? product.videos.join(', ') : '',
       offer: product.offer || ''
     })
-    // Set existing images for preview
+    // Set existing images and videos for preview
     setExistingImageUrls(product.images || [])
-    // Reset new image uploads when editing
+    setExistingVideoUrls(product.videos || [])
+    // Reset new uploads when editing
     setSelectedImages([])
     setImagePreviewUrls([])
+    setSelectedVideos([])
+    setVideoPreviewUrls([])
     setShowForm(true)
   }
 
@@ -332,15 +471,22 @@ export default function Products() {
       category: '',
       stock: '',
       images: '',
+      videos: '',
       offer: ''
     })
     // Clean up object URLs before clearing
     if (imagePreviewUrls.length > 0) {
       imagePreviewUrls.forEach(url => URL.revokeObjectURL(url))
     }
+    if (videoPreviewUrls.length > 0) {
+      videoPreviewUrls.forEach(url => URL.revokeObjectURL(url))
+    }
     setSelectedImages([])
     setImagePreviewUrls([])
     setExistingImageUrls([])
+    setSelectedVideos([])
+    setVideoPreviewUrls([])
+    setExistingVideoUrls([])
     setUploadProgress({ uploading: false, progress: 0, message: '' })
   }
 
@@ -529,6 +675,90 @@ export default function Products() {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1">Product Videos (Optional, Max 15s)</label>
+              <input
+                type="file"
+                accept="video/*"
+                multiple
+                onChange={handleVideoChange}
+                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Select videos (max 15 seconds each). Videos will be validated and compressed before upload.
+              </p>
+              
+              {/* Existing Videos Preview (when editing) */}
+              {existingVideoUrls.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-sm font-medium mb-2">Existing Videos:</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    {existingVideoUrls.map((videoUrl, index) => (
+                      <div key={index} className="relative">
+                        <video
+                          src={videoUrl}
+                          controls
+                          className="w-full h-40 rounded-lg border bg-black"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeExistingVideo(index)}
+                          className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-700"
+                        >
+                          ×
+                        </button>
+                        <p className="text-xs text-gray-500 mt-1">Existing Video {index + 1}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* New Video Previews (from file upload) */}
+              {videoPreviewUrls.length > 0 && (
+                <div className="mt-4">
+                  {existingVideoUrls.length > 0 && <p className="text-sm font-medium mb-2">New Videos (ready to upload):</p>}
+                  <div className="grid grid-cols-2 gap-4">
+                    {videoPreviewUrls.map((previewUrl, index) => (
+                      <div key={index} className="relative">
+                        <video
+                          src={previewUrl}
+                          controls
+                          className="w-full h-40 rounded-lg border bg-black"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeVideo(index)}
+                          className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-700"
+                          disabled={uploadProgress.uploading}
+                        >
+                          ×
+                        </button>
+                        <p className="text-xs text-gray-500 mt-1 truncate">
+                          {selectedVideos[index]?.name}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Fallback URL input (only shown when no videos exist) */}
+              {!editingProduct && videoPreviewUrls.length === 0 && existingVideoUrls.length === 0 && (
+                <div className="mt-4">
+                  <label className="block text-sm font-medium mb-1">Or enter video URLs (comma-separated)</label>
+                  <input
+                    type="text"
+                    name="videos"
+                    value={formData.videos}
+                    onChange={handleChange}
+                    placeholder="https://example.com/video1.mp4, https://example.com/video2.mp4"
+                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
             </div>
 
             <div>

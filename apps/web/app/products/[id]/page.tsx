@@ -300,6 +300,27 @@ export default function ProductDetailPage() {
                 <span className="text-gray-400">No Image Available</span>
               </div>
             )}
+
+            {/* Product Videos */}
+            {product.videos && product.videos.length > 0 && (
+              <div className="mt-6">
+                <h3 className="text-lg font-semibold mb-3">Product Videos</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {product.videos.map((video: string, index: number) => (
+                    <div key={index} className="relative rounded-lg overflow-hidden bg-black">
+                      <video
+                        src={video}
+                        controls
+                        className="w-full h-56 rounded-lg"
+                        preload="metadata"
+                      >
+                        Your browser does not support the video tag.
+                      </video>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Product Info */}
