@@ -12,7 +12,7 @@ export interface VideoCompressionOptions {
 }
 
 const DEFAULT_OPTIONS: VideoCompressionOptions = {
-  maxDuration: 15,
+  maxDuration: 15.5, // Allow up to 15.5s to account for encoding precision
   maxWidth: 1280,
   maxHeight: 720,
   quality: 0.8,
@@ -53,7 +53,7 @@ export const compressVideo = async (
   // Validate duration
   const duration = await validateVideoDuration(file);
   if (duration > opts.maxDuration!) {
-    throw new Error(`Video duration must be ${opts.maxDuration} seconds or less (current: ${duration.toFixed(1)}s)`);
+    throw new Error(`Video duration must be 15 seconds or less (current: ${duration.toFixed(1)}s)`);
   }
 
   // For now, we'll use basic compression by re-encoding

@@ -150,7 +150,7 @@ export default function Products() {
       // Validate each video
       for (const file of files) {
         const duration = await validateVideoDuration(file)
-        if (duration > 15) {
+        if (duration > 15.5) {
           alert(`❌ Video "${file.name}" is ${duration.toFixed(1)}s long. Maximum duration is 15 seconds.`)
           e.target.value = '' // Clear the file input
           return
