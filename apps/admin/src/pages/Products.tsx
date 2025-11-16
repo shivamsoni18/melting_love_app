@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { authService } from '../utils/auth'
 import { uploadImages } from '../utils/uploadImage'
+import { uploadVideos } from '../utils/uploadVideo'
 import { getApiUrl } from '../utils/config'
-import { prepareVideoForUpload, uploadVideoToCloudinary, validateVideoDuration } from '../utils/videoCompression'
+import { validateVideoDuration } from '../utils/videoCompression'
 
 const CATEGORIES = [
   'Electronics',
@@ -238,46 +239,12 @@ export default function Products() {
     }
   }
 
-  // Upload videos to Cloudinary
+  // Upload videos via backend API (signed uploads)
   const uploadVideosToCloudinary = async (files) => {
-    setUploadProgress({ uploading: true, progress: 0, message: 'Processing videos...' })
+    setUploadProgress({ uploading: true, progress: 0, message: 'Uploading videos...' })
     
     try {
-      const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-      const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
-      
-      if (!CLOUDINARY_CLOUD_NAME || !UPLOAD_PRESET) {
-        throw new Error('Cloudinary configuration missing. Please check your .env file.')
-      }
-
-      const uploadPromises = files.map(async (file, index) => {
-        // Validate and compress video
-        const compressedVideo = await prepareVideoForUpload(file)
-        
-        setUploadProgress({ 
-          uploading: true, 
-          progress: (index / files.length) * 50, 
-          message: `Uploading video ${index + 1} of ${files.length}...` 
-        })
-        
-        // Upload to Cloudinary
-        const url = await uploadVideoToCloudinary(
-          compressedVideo,
-          CLOUDINARY_CLOUD_NAME,
-          UPLOAD_PRESET,
-          (progress) => {
-            setUploadProgress({ 
-              uploading: true, 
-              progress: ((index / files.length) * 50) + (progress * 0.5 / files.length), 
-              message: `Uploading video ${index + 1} of ${files.length}... ${Math.round(progress)}%` 
-            })
-          }
-        )
-        
-        return url
-      })
-
-      const urls = await Promise.all(uploadPromises)
+      const urls = await uploadVideos(files)
       setUploadProgress({ uploading: false, progress: 100, message: 'Videos uploaded!' })
       return urls
     } catch (error) {

@@ -32,6 +32,8 @@ const configureCloudinary = () => {
 
 // Configure multer for memory storage
 const storage = multer.memoryStorage();
+
+// Multer config for images
 const upload = multer({
   storage: storage,
   limits: {
@@ -43,6 +45,22 @@ const upload = multer({
       cb(null, true);
     } else {
       cb(new Error('Only image files are allowed'), false);
+    }
+  },
+});
+
+// Multer config for videos (larger file size, video mimetypes)
+const uploadVideo = multer({
+  storage: storage,
+  limits: {
+    fileSize: 50 * 1024 * 1024, // 50MB limit for videos
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept video files
+    if (file.mimetype.startsWith('video/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only video files are allowed'), false);
     }
   },
 });
@@ -142,6 +160,65 @@ router.post('/multiple', authMiddleware, upload.array('images', 10), async (req,
     console.error('Cloudinary upload error:', error);
     res.status(500).json({ 
       error: 'Failed to upload images: ' + error.message,
+      details: error.message
+    });
+  }
+});
+
+// Upload multiple videos (signed upload with resource_type: 'video')
+router.post('/videos', authMiddleware, uploadVideo.array('videos', 10), async (req, res) => {
+  try {
+    // Configure Cloudinary on each request to ensure env vars are loaded
+    try {
+      configureCloudinary();
+    } catch (configError) {
+      console.error('Cloudinary config error:', configError);
+      return res.status(500).json({ 
+        error: 'Cloudinary configuration missing. Please check server .env file.',
+        details: {
+          hasCloudName: !!process.env.CLOUDINARY_CLOUD_NAME,
+          hasApiKey: !!process.env.CLOUDINARY_API_KEY,
+          hasApiSecret: !!process.env.CLOUDINARY_API_SECRET,
+          envKeys: Object.keys(process.env).filter(key => key.includes('CLOUDINARY')),
+        }
+      });
+    }
+
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: 'No video files provided' });
+    }
+
+    const uploadPromises = req.files.map(async (file) => {
+      // Upload to Cloudinary using stream with resource_type: 'video'
+      // Using 'auto' to let Cloudinary detect, but explicitly setting 'video' is safer
+      const result = await new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+          {
+            folder: 'cellentric_products',
+            resource_type: 'video', // ✅ Explicitly set resource_type for signed uploads
+          },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+
+        uploadStream.end(file.buffer);
+      });
+
+      return result.secure_url;
+    });
+
+    const urls = await Promise.all(uploadPromises);
+
+    res.json({
+      urls: urls,
+      count: urls.length,
+    });
+  } catch (error) {
+    console.error('Cloudinary video upload error:', error);
+    res.status(500).json({ 
+      error: 'Failed to upload videos: ' + error.message,
       details: error.message
     });
   }
