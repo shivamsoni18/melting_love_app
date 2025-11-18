@@ -66,9 +66,55 @@ app.use('/api/announcement-bar', announcementBarRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/test', testRoutes);
 
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('✅ MongoDB connected'))
-  .catch(err => console.error(err));
+// MongoDB connection with improved options for cloud deployments
+const connectDB = async () => {
+  try {
+    if (!process.env.MONGO_URI) {
+      throw new Error('MONGO_URI environment variable is not set');
+    }
+
+    const connectionOptions = {
+      serverSelectionTimeoutMS: 30000, // 30 seconds timeout
+      socketTimeoutMS: 45000, // 45 seconds socket timeout
+      connectTimeoutMS: 30000, // 30 seconds connection timeout
+      maxPoolSize: 10, // Maintain up to 10 socket connections
+      minPoolSize: 2, // Maintain at least 2 socket connections
+      retryWrites: true,
+      w: 'majority'
+    };
+
+    await mongoose.connect(process.env.MONGO_URI, connectionOptions);
+    console.log('✅ MongoDB connected successfully');
+    
+    // Handle connection events
+    mongoose.connection.on('error', (err) => {
+      console.error('❌ MongoDB connection error:', err);
+    });
+
+    mongoose.connection.on('disconnected', () => {
+      console.warn('⚠️  MongoDB disconnected. Attempting to reconnect...');
+    });
+
+    mongoose.connection.on('reconnected', () => {
+      console.log('✅ MongoDB reconnected');
+    });
+  } catch (error) {
+    console.error('❌ MongoDB connection failed:', error.message);
+    if (error.message.includes('IP') || error.message.includes('whitelist')) {
+      console.error('\n📋 IMPORTANT: Your deployment IP is not whitelisted in MongoDB Atlas.');
+      console.error('   To fix this:');
+      console.error('   1. Go to MongoDB Atlas → Network Access');
+      console.error('   2. Click "Add IP Address"');
+      console.error('   3. For cloud deployments, add: 0.0.0.0/0 (allows all IPs)');
+      console.error('   4. Or add your specific deployment platform IP ranges');
+      console.error('   More info: https://www.mongodb.com/docs/atlas/security-whitelist/\n');
+    }
+    // Don't exit - let the server start and retry connection
+    // The connection will be retried automatically by mongoose
+  }
+};
+
+connectDB();
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => {
