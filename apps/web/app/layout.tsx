@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import AnnouncementBar from '../components/AnnouncementBar'
+import Footer from '../components/Footer'
 
 export const metadata: Metadata = {
   title: 'Melting Love',
@@ -26,9 +27,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
+      <body className="flex flex-col min-h-screen">
         <AnnouncementBar />
-        {children}
+        <div className="flex-1">
+          {children}
+        </div>
+        <Footer />
       </body>
     </html>
   )

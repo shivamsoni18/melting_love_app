@@ -504,42 +504,33 @@ export const resetPassword = async (req, res) => {
 };
 
 /**
- * Login with mobile/email and password
- * Supports both mobile and email login for admin users
+ * Login with mobile and password
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
  */
 export const login = async (req, res) => {
   try {
-    const { mobile, email, password } = req.body;
+    const { mobile, password } = req.body;
 
     // Check if password is provided
     if (!password) {
       return res.status(400).json({ error: 'Password is required' });
     }
 
-    // Check if either mobile or email is provided
-    if (!mobile && !email) {
-      return res.status(400).json({ error: 'Mobile number or email is required' });
+    // Check if mobile is provided
+    if (!mobile) {
+      return res.status(400).json({ error: 'Mobile number is required' });
     }
 
     let user;
 
-    // Try to find user by email first (for admin login)
-    if (email) {
-      user = await User.findOne({ email: email.toLowerCase().trim() });
-    }
-
-    // If not found by email, try mobile
-    if (!user && mobile) {
-      try {
-        // Normalize mobile number
-        const normalizedMobile = normalizeIndiaMobile(mobile);
-        user = await User.findOne({ mobile: normalizedMobile });
-      } catch (error) {
-        // If mobile normalization fails, user will be null
-        // This will result in "Invalid credentials" below
-      }
+    try {
+      // Normalize mobile number
+      const normalizedMobile = normalizeIndiaMobile(mobile);
+      user = await User.findOne({ mobile: normalizedMobile });
+    } catch (error) {
+      // If mobile normalization fails, user will be null
+      // This will result in "Invalid credentials" below
     }
 
     if (!user) {
@@ -566,7 +557,6 @@ export const login = async (req, res) => {
       user: {
         _id: user._id,
         name: user.name,
-        email: user.email,
         mobile: user.mobile,
         role: user.role
       },

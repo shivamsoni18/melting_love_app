@@ -158,26 +158,52 @@ export default function HomePage() {
       <Navbar 
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-        categories={getCategories()}
       />
       <main className="p-4 sm:p-6 max-w-7xl mx-auto">
       {/* Hero Carousel */}
       <HeroCarousel />
 
-      <div className="flex justify-between items-center mb-4 sm:mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold">Our Products</h1>
-        <p className="text-sm text-gray-600">
-          {products.length === 0 ? (
-            <>No products found{searchQuery && ` matching "${searchQuery}"`}{selectedCategory !== 'all' && ` in ${selectedCategory}`}</>
-          ) : (
-            <>
-              Showing <span className="font-semibold">{paginatedProducts.length}</span> of{' '}
-              <span className="font-semibold">{products.length}</span> product{products.length !== 1 ? 's' : ''}
-            </>
-          )}
-        </p>
+      <div className="mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold">Our Products</h1>
+          <p className="text-sm text-gray-600">
+            {products.length === 0 ? (
+              <>No products found{searchQuery && ` matching "${searchQuery}"`}{selectedCategory !== 'all' && ` in ${selectedCategory}`}</>
+            ) : (
+              <>
+                Showing <span className="font-semibold">{paginatedProducts.length}</span> of{' '}
+                <span className="font-semibold">{products.length}</span> product{products.length !== 1 ? 's' : ''}
+              </>
+            )}
+          </p>
+        </div>
+
+        {/* Category Filter Bar */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
+              Filter by Category:
+            </label>
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+              {getCategories().map((category) => (
+                <button
+                  key={category}
+                  onClick={() => {
+                    setSelectedCategory(category);
+                    setCurrentPage(1); // Reset to first page when category changes
+                  }}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                    selectedCategory === category
+                      ? 'bg-black text-white shadow-md'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {category === 'all' ? 'All Categories' : category}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Products Grid */}

@@ -82,7 +82,7 @@ router.post('/single', authMiddleware, upload.single('image'), async (req, res) 
     const uploadResult = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
-          folder: 'cellentric_products',
+          folder: 'melting_love_products',
           resource_type: 'image',
         },
         (error, result) => {
@@ -135,7 +135,7 @@ router.post('/multiple', authMiddleware, upload.array('images', 10), async (req,
       const result = await new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           {
-            folder: 'cellentric_products',
+            folder: 'melting_love_products',
             resource_type: 'image',
           },
           (error, result) => {
@@ -194,7 +194,7 @@ router.post('/videos', authMiddleware, uploadVideo.array('videos', 10), async (r
       const result = await new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           {
-            folder: 'cellentric_products',
+            folder: 'melting_love_products',
             resource_type: 'video', // ✅ Explicitly set resource_type for signed uploads
           },
           (error, result) => {

@@ -7,16 +7,9 @@ import { getApiUrl } from '../utils/config'
 import { validateVideoDuration } from '../utils/videoCompression'
 
 const CATEGORIES = [
-  'Electronics',
-  'Clothing',
-  'Books',
-  'Home & Garden',
-  'Sports',
-  'Toys & Games',
-  'Health & Beauty',
-  'Automotive',
-  'Food & Beverages',
-  'Other'
+  'Candles',
+  'Hampers',
+  'Home Decors'
 ]
 
 export default function Products() {

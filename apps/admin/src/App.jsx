@@ -6,6 +6,7 @@ import Orders from './pages/Orders'
 import Users from './pages/Users'
 import Carousel from './pages/Carousel'
 import AnnouncementBarManagement from './pages/AnnouncementBar'
+import Coupons from './pages/Coupons'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 import { authService } from './utils/auth'
@@ -76,6 +77,12 @@ function NavBar() {
               className="border-transparent text-white hover:border-white hover:text-gray-100 inline-flex items-center px-2 pt-1 border-b-2 text-sm font-medium"
             >
               Orders
+            </Link>
+            <Link
+              to="/coupons"
+              className="border-transparent text-white hover:border-white hover:text-gray-100 inline-flex items-center px-2 pt-1 border-b-2 text-sm font-medium"
+            >
+              Coupons
             </Link>
             <Link
               to="/users"
@@ -157,6 +164,13 @@ function NavBar() {
                 Orders
               </Link>
               <Link
+                to="/coupons"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-md text-base font-medium text-white hover:text-gray-100 hover:bg-white/10"
+              >
+                Coupons
+              </Link>
+              <Link
                 to="/users"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-md text-base font-medium text-white hover:text-gray-100 hover:bg-white/10"
@@ -215,6 +229,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Orders />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/coupons"
+            element={
+              <ProtectedRoute>
+                <Coupons />
               </ProtectedRoute>
             }
           />

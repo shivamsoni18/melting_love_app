@@ -8,17 +8,11 @@ import { authService } from '../lib/auth';
 interface NavbarProps {
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
-  selectedCategory?: string;
-  setSelectedCategory?: (category: string) => void;
-  categories?: string[];
 }
 
 export default function Navbar({ 
   searchQuery = '', 
-  setSearchQuery, 
-  selectedCategory = 'all', 
-  setSelectedCategory,
-  categories = []
+  setSearchQuery
 }: NavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -155,7 +149,7 @@ export default function Navbar({
           {/* Right Section - Search Icon and Cart */}
           <div className="flex items-center gap-2 md:gap-3 lg:gap-4">
             {/* Search Icon - Only on homepage */}
-            {isHomePage && setSearchQuery && setSelectedCategory && (
+            {isHomePage && setSearchQuery && (
               <button
                 onClick={() => setSearchExpanded(!searchExpanded)}
                 className="p-2 text-white hover:text-gray-200 transition-colors"
@@ -225,31 +219,18 @@ export default function Navbar({
         </div>
 
         {/* Search Panel - Expands below navbar when search icon is clicked */}
-        {searchExpanded && isHomePage && setSearchQuery && setSelectedCategory && (
+        {searchExpanded && isHomePage && setSearchQuery && (
           <div className="border-t border-white/20 py-3 px-3 sm:px-4" style={{ backgroundColor: '#000000' }}>
-            <div className="max-w-4xl mx-auto flex flex-col sm:flex-row gap-3">
+            <div className="max-w-4xl mx-auto">
               {/* Search Input */}
               <input
                 type="text"
                 placeholder="Search products..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 px-3 py-2.5 bg-white/90 border border-white/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/50 text-sm placeholder-gray-500"
+                className="w-full px-4 py-2.5 bg-white/90 border border-white/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/50 text-sm placeholder-gray-500"
                 autoFocus
               />
-              {/* Category Filter */}
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-2.5 bg-white/90 border border-white/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/50 text-sm min-w-[150px]"
-              >
-                <option value="all">All Categories</option>
-                {categories.filter(cat => cat !== 'all').map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
         )}

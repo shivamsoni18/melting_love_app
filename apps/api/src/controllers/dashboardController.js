@@ -36,10 +36,10 @@ export const getDashboardStats = async (req, res) => {
       latestOrders.map(async (order) => {
         try {
           const User = (await import('../models/User.js')).default;
-          const user = await User.findById(order.userId).select('name email mobile');
+          const user = await User.findById(order.userId).select('name mobile');
           return {
             ...order,
-            user: user ? { name: user.name, email: user.email, mobile: user.mobile } : null
+            user: user ? { name: user.name, mobile: user.mobile } : null
           };
         } catch (error) {
           return {

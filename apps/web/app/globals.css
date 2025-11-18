@@ -1,17 +1,20 @@
 @import "tailwindcss";
 
 body {
-  background-color: #f5f7f9; /* Soft neutral fallback color */
-  background-image: url('/melting_candles_background.png');
-  background-size: cover;
-  background-position: center;
+  /* Beautiful gradient using #b8a78f with complementary tones */
+  background: linear-gradient(135deg, 
+    #f5f1ec 0%, 
+    #e8dfd5 25%, 
+    #d4c5b3 50%, 
+    #b8a78f 75%, 
+    #a69680 100%
+  );
   background-attachment: fixed;
-  background-repeat: no-repeat;
   min-height: 100vh;
   position: relative;
 }
 
-/* Add overlay for better readability - reduced opacity to show background */
+/* Add subtle overlay for better readability */
 body::before {
   content: '';
   position: fixed;
@@ -19,7 +22,12 @@ body::before {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(255, 255, 255, 0.7);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.4) 0%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
   z-index: 0;
   pointer-events: none;
 }

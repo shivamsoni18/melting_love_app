@@ -2,16 +2,13 @@ import Order from '../models/Order.js';
 import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
-import { sendEmail } from '../services/emailService.js';
-import { orderConfirmationEmail } from '../emailTemplates/orderConfirmationEmail.js';
-import { orderShippedEmail } from '../emailTemplates/orderShippedEmail.js';
-import { orderDeliveredEmail } from '../emailTemplates/orderDeliveredEmail.js';
 import { sendAdminAlert } from '../services/fast2smsAdminService.js';
+import { incrementCouponUsage } from './couponController.js';
 
 // Create order
 export const createOrder = async (req, res) => {
   try {
-    const { items, total, shippingAddress, paymentInfo } = req.body;
+    const { items, subtotal, total, couponCode, discountAmount, shippingAddress, paymentInfo } = req.body;
     const userId = req.user._id || req.user.id;
 
     // Validation
@@ -105,6 +102,9 @@ export const createOrder = async (req, res) => {
     const order = await Order.create({
       userId: userId.toString(),
       items: cleanOrderItems,
+      subtotal: subtotal || total, // For backward compatibility
+      couponCode: couponCode || null,
+      discountAmount: discountAmount || 0,
       total,
       shippingAddress,
       paymentInfo: {
@@ -116,6 +116,11 @@ export const createOrder = async (req, res) => {
       },
       status: 'pending'
     });
+
+    // Increment coupon usage count if coupon was used
+    if (couponCode) {
+      await incrementCouponUsage(couponCode);
+    }
 
     // Send admin alert via SMS
     try {
@@ -142,22 +147,6 @@ export const createOrder = async (req, res) => {
     } catch (cartError) {
       console.error('Error clearing cart:', cartError);
       // Don't fail the order if cart clearing fails
-    }
-
-    // Send order confirmation email
-    try {
-      const user = await User.findById(userId).select('name email');
-      if (user && user.email) {
-        const orderData = {
-          orderId: order._id.toString(),
-          total: order.total,
-          items: order.items
-        };
-        await sendEmail({ to: user.email, subject: "Order Confirmed ✅", html: orderConfirmationEmail(user.name, orderData) });
-      }
-    } catch (emailError) {
-      console.error('Failed to send order confirmation email:', emailError);
-      // Don't fail order creation if email fails
     }
 
     res.status(201).json(order);
@@ -234,10 +223,10 @@ export const getAllOrders = async (req, res) => {
       orders.map(async (order) => {
         try {
           const User = (await import('../models/User.js')).default;
-          const user = await User.findById(order.userId).select('name email mobile');
+          const user = await User.findById(order.userId).select('name mobile');
           return {
             ...order.toObject(),
-            user: user ? { name: user.name, email: user.email, mobile: user.mobile } : null
+            user: user ? { name: user.name, mobile: user.mobile } : null
           };
         } catch (error) {
           return {
@@ -293,12 +282,12 @@ export const getOrderByIdAdmin = async (req, res) => {
     // Fetch user details
     try {
       const User = (await import('../models/User.js')).default;
-      const user = await User.findById(order.userId).select('name email');
+      const user = await User.findById(order.userId).select('name mobile');
       
       const orderWithUser = {
         ...orderObject,
         items: processedItems,
-        user: user ? { name: user.name, email: user.email } : null
+        user: user ? { name: user.name, mobile: user.mobile } : null
       };
       
       res.json(orderWithUser);
@@ -340,32 +329,6 @@ export const updateOrderStatus = async (req, res) => {
       return res.status(404).json({ error: 'Order not found' });
     }
 
-    // Send status-specific emails
-    try {
-      const user = await User.findById(order.userId).select('name email');
-      if (user && user.email) {
-        const orderData = {
-          orderId: order._id.toString(),
-          total: order.total,
-          items: order.items
-        };
-
-        if (status === 'shipped') {
-          // You can add tracking info later - for now using placeholder
-          const trackingInfo = {
-            id: `TRACK-${order._id.toString().substring(0, 8).toUpperCase()}`,
-            url: `https://track.cellentric.com/${order._id}`
-          };
-          await sendEmail({ to: user.email, subject: "Your Order is Shipped 🚚", html: orderShippedEmail(user.name, orderData, trackingInfo) });
-        } else if (status === 'delivered') {
-          await sendEmail({ to: user.email, subject: "Delivered ✅", html: orderDeliveredEmail(user.name, orderData) });
-        }
-      }
-    } catch (emailError) {
-      console.error('Failed to send status update email:', emailError);
-      // Don't fail status update if email fails
-    }
-
     res.json(order);
   } catch (error) {
     console.error('Error updating order status:', error);
@@ -403,39 +366,6 @@ export const bulkUpdateOrderStatus = async (req, res) => {
       { runValidators: true }
     );
 
-    // Fetch updated orders to send emails
-    const updatedOrders = await Order.find({ _id: { $in: orderIds } });
-
-    // Send status-specific emails for each order
-    const emailPromises = updatedOrders.map(async (order) => {
-      try {
-        const user = await User.findById(order.userId).select('name email');
-        if (user && user.email) {
-          const orderData = {
-            orderId: order._id.toString(),
-            total: order.total,
-            items: order.items
-          };
-
-          if (status === 'shipped') {
-            const trackingInfo = {
-              id: `TRACK-${order._id.toString().substring(0, 8).toUpperCase()}`,
-              url: `https://track.cellentric.com/${order._id}`
-            };
-            await sendEmail({ to: user.email, subject: "Your Order is Shipped 🚚", html: orderShippedEmail(user.name, orderData, trackingInfo) });
-          } else if (status === 'delivered') {
-            await sendEmail({ to: user.email, subject: "Delivered ✅", html: orderDeliveredEmail(user.name, orderData) });
-          }
-        }
-      } catch (emailError) {
-        console.error(`Failed to send email for order ${order._id}:`, emailError);
-        // Don't fail bulk update if email fails
-      }
-    });
-
-    // Wait for all emails to be sent (but don't fail if they don't)
-    await Promise.allSettled(emailPromises);
-
     res.json({
       success: true,
       updatedCount: updateResult.modifiedCount,
@@ -444,6 +374,75 @@ export const bulkUpdateOrderStatus = async (req, res) => {
   } catch (error) {
     console.error('Error bulk updating order status:', error);
     res.status(500).json({ error: 'Failed to bulk update order status' });
+  }
+};
+
+// Cancel order (user can cancel within 24 hours)
+export const cancelOrder = async (req, res) => {
+  try {
+    const userId = req.user._id || req.user.id;
+    const orderId = req.params.id;
+
+    // Find the order
+    const order = await Order.findOne({ 
+      _id: orderId, 
+      userId: userId.toString() 
+    });
+
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+
+    // Check if order is already cancelled
+    if (order.status === 'cancelled') {
+      return res.status(400).json({ error: 'Order is already cancelled' });
+    }
+
+    // Check if order is already shipped or delivered
+    if (order.status === 'shipped' || order.status === 'delivered') {
+      return res.status(400).json({ 
+        error: `Cannot cancel order that is already ${order.status}` 
+      });
+    }
+
+    // Check if order was placed within the last 24 hours
+    const orderCreatedAt = new Date(order.createdAt);
+    const now = new Date();
+    const hoursSinceOrder = (now - orderCreatedAt) / (1000 * 60 * 60);
+
+    if (hoursSinceOrder > 24) {
+      return res.status(400).json({ 
+        error: 'Orders can only be cancelled within 24 hours of placement',
+        hoursElapsed: Math.floor(hoursSinceOrder)
+      });
+    }
+
+    // Restore product stock for each item in the order
+    for (const item of order.items) {
+      try {
+        await Product.findByIdAndUpdate(
+          item.productId,
+          { $inc: { stock: item.qty } },
+          { new: true }
+        );
+      } catch (stockError) {
+        console.error(`Failed to restore stock for product ${item.productId}:`, stockError);
+        // Continue with cancellation even if stock restoration fails
+      }
+    }
+
+    // Update order status to cancelled
+    order.status = 'cancelled';
+    await order.save();
+
+    res.json({
+      success: true,
+      message: 'Order cancelled successfully',
+      order
+    });
+  } catch (error) {
+    console.error('Error cancelling order:', error);
+    res.status(500).json({ error: 'Failed to cancel order' });
   }
 };
 

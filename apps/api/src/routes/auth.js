@@ -2,7 +2,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { authMiddleware } from '../middleware/auth.js';
-import { signup, sendOtp, sendForgotPasswordOtp, resetPassword, login } from '../controllers/authController.js';
+import { signup, sendOtp, verifyOtp, sendForgotPasswordOtp, resetPassword, login } from '../controllers/authController.js';
 import { otpRateLimiter } from '../middleware/rateLimit.js';
 import { normalizeIndiaMobile } from '../utils/phone.js';
 import { env } from '../config/env.js';
@@ -20,6 +20,9 @@ const asyncHandler = (fn) => (req, res, next) => {
 
 // Send OTP for signup/mobile verification
 router.post('/send-otp', otpRateLimiter, asyncHandler(sendOtp));
+
+// Verify OTP
+router.post('/verify-otp', asyncHandler(verifyOtp));
 
 // Signup with verified mobile
 router.post('/signup', asyncHandler(signup));

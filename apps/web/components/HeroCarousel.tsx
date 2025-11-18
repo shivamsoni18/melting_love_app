@@ -17,7 +17,7 @@ interface Slide {
 // Default fallback slide in case API fails or no slides exist
 const defaultSlide: Slide = {
   _id: 'default',
-  image: '/melting_candles_background.png',
+  image: '', // Using gradient background instead
   title: 'Welcome to Melting Love',
   description: 'Handcrafted candles made with love',
   buttonText: 'Shop Now',
@@ -100,13 +100,13 @@ export default function HeroCarousel() {
             index === currentSlide ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          {/* Background Image with Fallback */}
+          {/* Background Image or Gradient */}
           <div 
-            className="absolute inset-0 bg-gradient-to-r from-[#000000] to-[#333333]"
+            className="absolute inset-0"
             style={{
-              backgroundImage: `url('${slide.image}')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
+              background: slide.image 
+                ? `url('${slide.image}') center/cover no-repeat` 
+                : `linear-gradient(135deg, #b8a78f 0%, #a69680 25%, #8d7e6b 50%, #6f6253 75%, #4a3f33 100%)`,
             }}
           >
             {/* Overlay for better text readability */}

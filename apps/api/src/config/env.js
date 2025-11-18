@@ -37,9 +37,7 @@ export const env = {
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || '',
   CLOUDINARY_UPLOAD_PRESET: process.env.CLOUDINARY_UPLOAD_PRESET || '',
   
-  // Resend Email Configuration
-  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
-  EMAIL_FROM: process.env.EMAIL_FROM || 'Cellentric Gadgets Hub <no-reply@cellentric.com>',
+  EMAIL_FROM: process.env.EMAIL_FROM || 'Melting Love <no-reply@meltinglove.com>',
   
   // CORS Configuration
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || '',

@@ -1,7 +1,7 @@
 import express from 'express';
 import { getAllOrders, updateOrderStatus, getOrderByIdAdmin, bulkUpdateOrderStatus } from '../controllers/orderController.js';
 import { getDashboardStats } from '../controllers/dashboardController.js';
-import { getAllUsers } from '../controllers/userController.js';
+import { getAllUsers, createAdminUser } from '../controllers/userController.js';
 import { authMiddleware, adminMiddleware } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -27,6 +27,9 @@ router.put('/orders/bulk-status', bulkUpdateOrderStatus);
 
 // Get all users (admin only)
 router.get('/users', getAllUsers);
+
+// Create admin user (admin only)
+router.post('/users', createAdminUser);
 
 export default router;
 

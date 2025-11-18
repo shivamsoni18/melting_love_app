@@ -83,6 +83,23 @@ function OrderSuccessContent() {
                   <span className="text-gray-600">Order ID:</span>
                   <span className="font-medium">{order._id}</span>
                 </div>
+                {order.subtotal && order.subtotal !== order.total && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Subtotal:</span>
+                    <span className="font-medium">₹{order.subtotal.toFixed(2)}</span>
+                  </div>
+                )}
+                {order.couponCode && order.discountAmount && (
+                  <div className="flex justify-between text-green-600">
+                    <span className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 bg-green-50 border border-green-200 rounded font-mono text-xs">
+                        {order.couponCode}
+                      </span>
+                      Discount:
+                    </span>
+                    <span className="font-medium">-₹{order.discountAmount.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-gray-600">Total Amount:</span>
                   <span className="font-bold text-blue-600">₹{order.total.toFixed(2)}</span>

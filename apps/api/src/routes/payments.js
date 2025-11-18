@@ -2,10 +2,6 @@ import express from 'express';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
 import { authMiddleware } from '../middleware/auth.js';
-import { sendEmail } from '../services/emailService.js';
-import { paymentReceiptEmail } from '../emailTemplates/paymentReceiptEmail.js';
-import Order from '../models/Order.js';
-import User from '../models/User.js';
 
 const router = express.Router();
 
@@ -55,8 +51,7 @@ router.post('/razorpay/create-order', authMiddleware, async (req, res) => {
       currency: currency,
       receipt: `receipt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       notes: {
-        userId: req.user._id || req.user.id,
-        userEmail: req.user.email
+        userId: req.user._id || req.user.id
       }
     };
 
@@ -117,32 +112,6 @@ router.post('/razorpay/verify', authMiddleware, async (req, res) => {
       try {
         const razorpay = getRazorpayInstance();
         const payment = await razorpay.payments.fetch(razorpay_payment_id);
-
-        // Send payment receipt email
-        try {
-          // Find the order associated with this Razorpay order
-          const order = await Order.findOne({ 
-            'paymentInfo.razorpayOrderId': razorpay_order_id 
-          });
-          
-          if (order) {
-            const user = await User.findById(order.userId).select('name email');
-            if (user && user.email) {
-              const orderData = {
-                orderId: order._id.toString(),
-                total: order.total,
-                items: order.items
-              };
-              const paymentData = {
-                id: razorpay_payment_id
-              };
-              await sendEmail({ to: user.email, subject: "Payment Successful ✅", html: paymentReceiptEmail(user.name, orderData, paymentData) });
-            }
-          }
-        } catch (emailError) {
-          console.error('Failed to send payment receipt email:', emailError);
-          // Don't fail payment verification if email fails
-        }
 
         res.json({
           success: true,

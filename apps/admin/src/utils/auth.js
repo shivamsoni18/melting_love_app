@@ -3,14 +3,14 @@ import { getApiUrl } from './config';
 const getAPIUrl = () => getApiUrl();
 
 export const authService = {
-  // Login
-  async login(email, password) {
+  // Login with mobile
+  async login(mobile, password) {
     const response = await fetch(`${getAPIUrl()}/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ mobile, password }),
     });
 
     if (!response.ok) {

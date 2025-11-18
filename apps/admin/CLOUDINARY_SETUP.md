@@ -36,9 +36,11 @@ VITE_CLOUDINARY_UPLOAD_PRESET=your_preset_name_here
 
 **Example:**
 ```env
-VITE_CLOUDINARY_CLOUD_NAME=dxyz123abc
-VITE_CLOUDINARY_UPLOAD_PRESET=ecommerce-unsigned
+VITE_CLOUDINARY_CLOUD_NAME=dqyib0i6m
+VITE_CLOUDINARY_UPLOAD_PRESET=melting
 ```
+
+**Note:** The admin app uploads through the backend API, so Cloudinary credentials are configured in `apps/api/.env` file. The admin app may not need these VITE_ variables if all uploads go through the backend.
 
 ## Step 5: Restart Your Dev Server
 

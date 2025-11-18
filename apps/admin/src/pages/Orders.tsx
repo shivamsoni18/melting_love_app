@@ -9,7 +9,6 @@ interface Order {
   userId: string
   user?: {
     name: string
-    email: string
     mobile: string
   }
   total: number
@@ -59,14 +58,12 @@ export default function Orders() {
       filtered = filtered.filter(order => {
         const orderId = order._id.slice(-8).toUpperCase()
         const userName = order.user?.name?.toLowerCase() || ''
-        const userEmail = order.user?.email?.toLowerCase() || ''
         const userMobile = order.user?.mobile?.toLowerCase() || ''
         const total = order.total.toString()
         
         return (
           orderId.includes(query) ||
           userName.includes(query) ||
-          userEmail.includes(query) ||
           userMobile.includes(query) ||
           total.includes(query)
         )
@@ -336,7 +333,7 @@ export default function Orders() {
             </label>
             <input
               type="text"
-              placeholder="Search by Order ID, name, email, mobile, or total..."
+              placeholder="Search by Order ID, name, mobile, or total..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -464,9 +461,6 @@ export default function Orders() {
                       <td className="px-3 sm:px-6 py-4">
                         <div className="text-sm text-gray-900">
                           {order.user?.name || 'N/A'}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {order.user?.email || order.userId}
                         </div>
                         <div className="text-xs text-gray-500 md:hidden mt-1">
                           {order.user?.mobile || 'N/A'}

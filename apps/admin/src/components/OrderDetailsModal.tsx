@@ -19,6 +19,9 @@ interface Order {
     email: string
   }
   items: OrderItem[]
+  subtotal?: number
+  couponCode?: string
+  discountAmount?: number
   total: number
   status: string
   createdAt: string
@@ -166,81 +169,371 @@ export default function OrderDetailsModal({ orderId, isOpen, onClose, onStatusUp
       <html>
         <head>
           <title>Invoice - Order #${order._id.slice(-8).toUpperCase()}</title>
+          <meta charset="utf-8">
           <style>
-            body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
-            .header { border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px; }
-            .header h1 { margin: 0; }
-            .info-section { margin-bottom: 20px; }
-            .info-section h3 { margin-top: 0; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
-            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-            th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
-            th { background-color: #f2f2f2; }
-            .total { text-align: right; font-size: 18px; font-weight: bold; margin-top: 20px; }
-            .footer { margin-top: 40px; padding-top: 20px; border-top: 2px solid #000; text-align: center; color: #666; }
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { 
+              font-family: Arial, sans-serif; 
+              padding: 30px; 
+              max-width: 900px; 
+              margin: 0 auto;
+              background-color: #fff;
+              color: #333;
+              line-height: 1.6;
+            }
+            
+            /* Header Branding */
+            .brand-header {
+              background-color: #000000;
+              color: #ffffff;
+              padding: 30px;
+              border-radius: 8px 8px 0 0;
+              border-bottom: 4px solid #b8a78f;
+              text-align: center;
+              margin-bottom: 30px;
+            }
+            .brand-header h1 {
+              font-size: 32px;
+              margin-bottom: 8px;
+            }
+            .brand-header .tagline {
+              color: #b8a78f;
+              font-size: 14px;
+              font-weight: normal;
+            }
+            
+            /* Invoice Header */
+            .invoice-header {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 30px;
+              padding-bottom: 20px;
+              border-bottom: 2px solid #e5e5e5;
+            }
+            .invoice-header .left,
+            .invoice-header .right {
+              flex: 1;
+            }
+            .invoice-header .right {
+              text-align: right;
+            }
+            .invoice-title {
+              font-size: 24px;
+              font-weight: bold;
+              margin-bottom: 5px;
+            }
+            .order-id {
+              font-size: 16px;
+              color: #666;
+            }
+            
+            /* Company Info */
+            .company-info {
+              background-color: #f9f9f9;
+              padding: 20px;
+              border-radius: 6px;
+              margin-bottom: 20px;
+              border-left: 4px solid #b8a78f;
+            }
+            .company-info h3 {
+              font-size: 14px;
+              color: #666;
+              margin-bottom: 10px;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+            .company-info p {
+              margin: 5px 0;
+              font-size: 14px;
+            }
+            
+            /* Info Grid */
+            .info-grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 20px;
+              margin-bottom: 30px;
+            }
+            .info-box {
+              background-color: #f9f9f9;
+              padding: 20px;
+              border-radius: 6px;
+              border-left: 4px solid #b8a78f;
+            }
+            .info-box h3 {
+              font-size: 14px;
+              color: #666;
+              margin-bottom: 10px;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+            .info-box p {
+              margin: 5px 0;
+              font-size: 14px;
+            }
+            .info-box .customer-name {
+              font-weight: bold;
+              font-size: 16px;
+              color: #000;
+            }
+            
+            /* Order Items Table */
+            .items-section {
+              margin: 30px 0;
+            }
+            .items-section h2 {
+              font-size: 18px;
+              margin-bottom: 15px;
+              color: #000;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin: 20px 0;
+              box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            }
+            thead {
+              background-color: #f0f0f0;
+            }
+            th {
+              padding: 12px;
+              text-align: left;
+              font-weight: bold;
+              font-size: 12px;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              color: #333;
+              border-bottom: 2px solid #ddd;
+            }
+            td {
+              padding: 12px;
+              border-bottom: 1px solid #eee;
+              font-size: 14px;
+            }
+            tbody tr:hover {
+              background-color: #fafafa;
+            }
+            
+            /* Total Section */
+            .totals {
+              text-align: right;
+              margin-top: 20px;
+              padding: 20px;
+              background-color: #f9f9f9;
+              border-radius: 6px;
+            }
+            .totals .subtotal {
+              font-size: 14px;
+              color: #666;
+              margin: 8px 0;
+            }
+            .totals .discount {
+              font-size: 14px;
+              color: #16a34a;
+              margin: 8px 0;
+            }
+            .totals .discount-code {
+              display: inline-block;
+              background-color: #dcfce7;
+              border: 1px solid #16a34a;
+              padding: 2px 8px;
+              border-radius: 4px;
+              font-family: monospace;
+              font-size: 12px;
+              margin-right: 8px;
+            }
+            .totals .total {
+              font-size: 20px;
+              font-weight: bold;
+              color: #000;
+              margin-top: 12px;
+              padding-top: 12px;
+              border-top: 2px solid #ddd;
+            }
+            
+            /* Payment Info */
+            .payment-info {
+              background-color: #f9f9f9;
+              padding: 20px;
+              border-radius: 6px;
+              margin: 30px 0;
+              border-left: 4px solid #b8a78f;
+            }
+            .payment-info h3 {
+              font-size: 14px;
+              color: #666;
+              margin-bottom: 10px;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+            .payment-info p {
+              margin: 5px 0;
+              font-size: 14px;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 4px 12px;
+              border-radius: 12px;
+              font-size: 12px;
+              font-weight: bold;
+              text-transform: uppercase;
+            }
+            .status-completed {
+              background-color: #dcfce7;
+              color: #16a34a;
+            }
+            .status-pending {
+              background-color: #fef3c7;
+              color: #d97706;
+            }
+            
+            /* Footer */
+            .invoice-footer {
+              margin-top: 40px;
+              padding: 30px;
+              text-align: center;
+              background-color: #f9f9f9;
+              border-radius: 6px;
+              border-top: 4px solid #b8a78f;
+            }
+            .invoice-footer h3 {
+              font-size: 18px;
+              color: #000;
+              margin-bottom: 10px;
+            }
+            .invoice-footer p {
+              font-size: 14px;
+              color: #666;
+              margin: 8px 0;
+            }
+            .invoice-footer .contact-info {
+              margin: 15px 0;
+              font-size: 13px;
+            }
+            .invoice-footer .disclaimer {
+              margin-top: 20px;
+              font-size: 12px;
+              color: #999;
+            }
+            
             @media print {
-              body { padding: 0; }
+              body { 
+                padding: 0; 
+                background-color: white;
+              }
               .no-print { display: none; }
             }
           </style>
         </head>
         <body>
-          <div class="header">
-            <h1>INVOICE</h1>
-            <p><strong>Order ID:</strong> #${order._id.slice(-8).toUpperCase()}</p>
-            <p><strong>Date:</strong> ${formatDate(order.createdAt)}</p>
+          <!-- Brand Header -->
+          <div class="brand-header">
+            <h1>🕯️ Melting Love</h1>
+            <p class="tagline">Handcrafted Candles Made with Love</p>
+          </div>
+          
+          <!-- Invoice Header -->
+          <div class="invoice-header">
+            <div class="left">
+              <div class="invoice-title">ORDER INVOICE</div>
+              <div class="order-id">#${order._id.slice(-8).toUpperCase()}</div>
+              <p style="margin-top: 10px; font-size: 14px; color: #666;">Date: ${formatDate(order.createdAt)}</p>
+            </div>
+            <div class="right">
+              <p style="font-size: 14px; margin-bottom: 5px;"><strong>Status:</strong></p>
+              <span class="status-badge ${order.status.toLowerCase() === 'delivered' ? 'status-completed' : 'status-pending'}">
+                ${order.status}
+              </span>
+            </div>
           </div>
 
-          <div class="info-section">
-            <h3>Customer Information</h3>
-            <p><strong>Name:</strong> ${order.user?.name || 'N/A'}</p>
-            <p><strong>Email:</strong> ${order.user?.email || order.userId}</p>
+          <!-- Company & Customer Info Grid -->
+          <div class="info-grid">
+            <div class="info-box">
+              <h3>From</h3>
+              <p><strong>Melting Love</strong></p>
+              <p>123 Candle Street</p>
+              <p>Mumbai, Maharashtra 400001</p>
+              <p>India</p>
+              <p style="margin-top: 10px;">Email: support@meltinglove.com</p>
+              <p>Phone: +91 123 456 7890</p>
+            </div>
+            
+            <div class="info-box">
+              <h3>Bill To</h3>
+              <p class="customer-name">${order.shippingAddress?.name || order.user?.name || 'N/A'}</p>
+              <p>${order.shippingAddress?.address || 'N/A'}</p>
+              <p>${order.shippingAddress?.city || ''} - ${order.shippingAddress?.pincode || ''}</p>
+              <p style="margin-top: 10px;">Phone: ${order.shippingAddress?.phone || 'N/A'}</p>
+              ${order.user?.email ? `<p>Email: ${order.user.email}</p>` : ''}
+            </div>
           </div>
 
-          <div class="info-section">
-            <h3>Shipping Address</h3>
-            <p>${order.shippingAddress?.name || 'N/A'}</p>
-            <p>${order.shippingAddress?.address || 'N/A'}</p>
-            <p>${order.shippingAddress?.city || ''} - ${order.shippingAddress?.pincode || ''}</p>
-            <p>Phone: ${order.shippingAddress?.phone || 'N/A'}</p>
-          </div>
-
-          <div class="info-section">
-            <h3>Order Items</h3>
+          <!-- Order Items -->
+          <div class="items-section">
+            <h2>Order Items</h2>
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th>Quantity</th>
-                  <th>Price</th>
-                  <th>Subtotal</th>
+                  <th style="width: 50%;">Product</th>
+                  <th style="text-align: center; width: 15%;">Quantity</th>
+                  <th style="text-align: right; width: 17.5%;">Price</th>
+                  <th style="text-align: right; width: 17.5%;">Subtotal</th>
                 </tr>
               </thead>
               <tbody>
                 ${order.items.map(item => `
                   <tr>
-                    <td>${item.name}</td>
-                    <td>${item.qty || 0}</td>
-                    <td>₹${item.price?.toFixed(2) || '0.00'}</td>
-                    <td>₹${((item.qty || 0) * (item.price || 0)).toFixed(2)}</td>
+                    <td><strong>${item.name}</strong></td>
+                    <td style="text-align: center;">${item.qty || 0}</td>
+                    <td style="text-align: right;">₹${item.price?.toFixed(2) || '0.00'}</td>
+                    <td style="text-align: right;">₹${((item.qty || 0) * (item.price || 0)).toFixed(2)}</td>
                   </tr>
                 `).join('')}
               </tbody>
             </table>
-            <div class="total">
-              <p>Total: ₹${order.total?.toFixed(2) || '0.00'}</p>
+            
+            <!-- Totals -->
+            <div class="totals">
+              ${order.subtotal && order.subtotal !== order.total ? `
+                <div class="subtotal">Subtotal: ₹${order.subtotal.toFixed(2)}</div>
+              ` : ''}
+              ${order.couponCode && order.discountAmount ? `
+                <div class="discount">
+                  <span class="discount-code">${order.couponCode}</span>
+                  Discount: -₹${order.discountAmount.toFixed(2)}
+                </div>
+              ` : ''}
+              <div class="total">Total: ₹${order.total?.toFixed(2) || '0.00'}</div>
             </div>
           </div>
 
-          <div class="info-section">
+          <!-- Payment Information -->
+          <div class="payment-info">
             <h3>Payment Information</h3>
             <p><strong>Method:</strong> ${order.paymentInfo?.method?.toUpperCase() || 'N/A'}</p>
-            <p><strong>Status:</strong> ${order.paymentInfo?.status || 'pending'}</p>
-            ${order.paymentInfo?.razorpayPaymentId ? `<p><strong>Payment ID:</strong> ${order.paymentInfo.razorpayPaymentId}</p>` : ''}
+            <p><strong>Payment Status:</strong> 
+              <span class="status-badge ${order.paymentInfo?.status === 'completed' ? 'status-completed' : 'status-pending'}">
+                ${order.paymentInfo?.status || 'pending'}
+              </span>
+            </p>
+            ${order.paymentInfo?.razorpayPaymentId ? `
+              <p style="margin-top: 10px;"><strong>Payment ID:</strong> ${order.paymentInfo.razorpayPaymentId}</p>
+            ` : ''}
           </div>
 
-          <div class="footer">
-            <p>Thank you for your business!</p>
-            <p>This is a computer-generated invoice.</p>
+          <!-- Footer -->
+          <div class="invoice-footer">
+            <h3>Thank You for Your Order!</h3>
+            <p>We appreciate your business and hope you enjoy your purchase from Melting Love.</p>
+            <div class="contact-info">
+              <p><strong>For any questions or concerns, please contact us:</strong></p>
+              <p>📧 support@meltinglove.com | 📞 +91 123 456 7890</p>
+            </div>
+            <div class="disclaimer">
+              <p>This is a computer-generated invoice and doesn't require a physical signature.</p>
+              <p>Generated on: ${new Date().toLocaleString()}</p>
+            </div>
           </div>
         </body>
       </html>
@@ -381,8 +674,23 @@ export default function OrderDetailsModal({ orderId, isOpen, onClose, onStatusUp
                 </table>
 
                 {/* TOTAL */}
-                <div className="text-right text-lg font-semibold mt-4">
-                  Total: ₹{order.total?.toFixed(2) || '0.00'}
+                <div className="text-right mt-4 space-y-1">
+                  {order.subtotal && order.subtotal !== order.total && (
+                    <div className="text-sm text-gray-600">
+                      Subtotal: ₹{order.subtotal.toFixed(2)}
+                    </div>
+                  )}
+                  {order.couponCode && order.discountAmount && (
+                    <div className="text-sm text-green-600 flex items-center justify-end gap-2">
+                      <span className="px-2 py-1 bg-green-50 border border-green-200 rounded font-mono text-xs">
+                        {order.couponCode}
+                      </span>
+                      <span>Discount: -₹{order.discountAmount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="text-lg font-semibold">
+                    Total: ₹{order.total?.toFixed(2) || '0.00'}
+                  </div>
                 </div>
 
                 {/* Timeline View */}

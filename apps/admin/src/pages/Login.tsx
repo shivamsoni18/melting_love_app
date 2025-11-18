@@ -5,7 +5,7 @@ import { authService } from '../utils/auth'
 export default function Login() {
   const navigate = useNavigate()
   const [formData, setFormData] = useState({
-    email: '',
+    mobile: '',
     password: '',
   })
   const [error, setError] = useState('')
@@ -25,7 +25,7 @@ export default function Login() {
     setLoading(true)
 
     try {
-      const data = await authService.login(formData.email, formData.password)
+      const data = await authService.login(formData.mobile, formData.password)
       
       // Check if user is admin
       if (data.user.role !== 'admin') {
@@ -55,15 +55,19 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
+            <label className="block text-sm font-medium mb-1">Mobile Number</label>
             <input
-              type="email"
-              name="email"
-              value={formData.email}
+              type="text"
+              name="mobile"
+              value={formData.mobile}
               onChange={handleChange}
               required
               className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="919876543210"
             />
+            <p className="text-xs text-gray-500 mt-1">
+              Enter mobile number with country code
+            </p>
           </div>
 
           <div>

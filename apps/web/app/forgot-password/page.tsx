@@ -229,8 +229,8 @@ export default function ForgotPasswordPage() {
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <img 
-            src="/cellentric_logo.png" 
-            alt="Cellentric" 
+            src="/melting_candles_logo.png" 
+            alt="Melting Love" 
             className="h-16 w-16 sm:h-40 sm:w-40 object-contain"
             onError={(e) => {
               e.currentTarget.style.display = 'none';

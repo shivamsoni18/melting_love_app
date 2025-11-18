@@ -7,13 +7,6 @@ const userSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
-  email: {
-    type: String,
-    unique: true,
-    sparse: true, // Allows multiple null values
-    trim: true,
-    lowercase: true
-  },
   mobile: {
     type: String,
     required: true,

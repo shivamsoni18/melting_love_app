@@ -11,6 +11,7 @@ import paymentRoutes from './routes/payments.js';
 import adminRoutes from './routes/admin.js';
 import carouselRoutes from './routes/carousel.js';
 import announcementBarRoutes from './routes/announcementBar.js';
+import couponRoutes from './routes/coupons.js';
 import testRoutes from './routes/test.js';
 import healthRoute from './routes/health.js';
 
@@ -62,6 +63,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/carousel', carouselRoutes);
 app.use('/api/announcement-bar', announcementBarRoutes);
+app.use('/api/coupons', couponRoutes);
 app.use('/test', testRoutes);
 
 mongoose.connect(process.env.MONGO_URI)

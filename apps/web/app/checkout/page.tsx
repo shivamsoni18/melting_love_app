@@ -37,6 +37,18 @@ export default function CheckoutPage() {
 
   const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod'>('razorpay');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Coupon states
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    description: string;
+    discountAmount: number;
+    finalAmount: number;
+  } | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponSuccess, setCouponSuccess] = useState('');
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
 
   useEffect(() => {
     // Check authentication
@@ -131,13 +143,85 @@ export default function CheckoutPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const calculateTotal = () => {
+  const calculateSubtotal = () => {
     const total = cartItems.reduce((sum, item) => {
       const price = item.product?.price || 0;
       const quantity = item.quantity || 0;
       return sum + (price * quantity);
     }, 0);
     return isNaN(total) ? 0 : total;
+  };
+
+  const calculateTotal = () => {
+    const subtotal = calculateSubtotal();
+    if (appliedCoupon) {
+      return appliedCoupon.finalAmount;
+    }
+    return subtotal;
+  };
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      setCouponError('Please enter a coupon code');
+      return;
+    }
+
+    setValidatingCoupon(true);
+    setCouponError('');
+
+    try {
+      const token = localStorage.getItem('token');
+      const subtotal = calculateSubtotal();
+      
+      const response = await fetch(`${getApiUrl()}/coupons/validate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          code: couponCode.toUpperCase(),
+          totalAmount: subtotal
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        setCouponError(errorData.error || 'Failed to validate coupon');
+        setCouponSuccess('');
+        setAppliedCoupon(null);
+        setValidatingCoupon(false);
+        return;
+      }
+
+      const data = await response.json();
+      setAppliedCoupon({
+        code: data.coupon.code,
+        description: data.coupon.description,
+        discountAmount: data.discountAmount,
+        finalAmount: data.finalAmount
+      });
+      setCouponError('');
+      setCouponSuccess(`Coupon "${data.coupon.code}" applied successfully! You saved ₹${data.discountAmount.toFixed(2)}`);
+      setValidatingCoupon(false);
+      
+      // Clear success message after 5 seconds
+      setTimeout(() => {
+        setCouponSuccess('');
+      }, 5000);
+    } catch (error: any) {
+      console.error('Error validating coupon:', error);
+      setCouponError('An error occurred while validating the coupon. Please try again.');
+      setAppliedCoupon(null);
+      setValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+    setCouponError('');
+    setCouponSuccess('');
   };
 
   const handleRazorpayPayment = async (orderId: string, amount: number) => {
@@ -306,12 +390,18 @@ export default function CheckoutPage() {
         images: item.product?.images || []
       }));
 
+      const subtotal = calculateSubtotal();
+      const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+
       const orderResponse = await fetch(`${getApiUrl()}/orders`, {
         method: 'POST',
         headers: authHeaders,
         body: JSON.stringify({
           items: orderItems,
+          subtotal,
           total,
+          couponCode: appliedCoupon?.code || null,
+          discountAmount,
           shippingAddress,
           paymentInfo
         })
@@ -556,11 +646,81 @@ export default function CheckoutPage() {
               ))}
             </div>
 
+            {/* Coupon Section */}
+            <div className="border-t border-gray-200 pt-4 mb-4">
+              <h3 className="text-sm font-semibold mb-2">Apply Coupon</h3>
+              {!appliedCoupon ? (
+                <div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(e) => {
+                        setCouponCode(e.target.value.toUpperCase());
+                        setCouponError('');
+                      }}
+                      placeholder="Enter coupon code"
+                      className="flex-1 px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                      disabled={validatingCoupon}
+                    />
+                    <button
+                      onClick={handleApplyCoupon}
+                      disabled={validatingCoupon || !couponCode.trim()}
+                      className="px-4 py-2 bg-black text-white rounded-lg text-sm hover:bg-gray-800 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    >
+                      {validatingCoupon ? 'Validating...' : 'Apply'}
+                    </button>
+                  </div>
+                  {couponSuccess && (
+                    <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg">
+                      <p className="text-green-600 text-sm flex items-center gap-2">
+                        <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"/>
+                        </svg>
+                        <span>{couponSuccess}</span>
+                      </p>
+                    </div>
+                  )}
+                  {couponError && (
+                    <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg">
+                      <p className="text-red-600 text-sm flex items-center gap-2">
+                        <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd"/>
+                        </svg>
+                        <span>{couponError}</span>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-semibold text-green-800 text-sm">{appliedCoupon.code}</p>
+                      <p className="text-xs text-green-600">{appliedCoupon.description}</p>
+                    </div>
+                    <button
+                      onClick={handleRemoveCoupon}
+                      className="text-red-500 hover:text-red-700 text-xs"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="border-t border-gray-200 pt-4 space-y-2">
               <div className="flex justify-between text-gray-600">
                 <span>Subtotal</span>
-                <span>₹{total.toFixed(2)}</span>
+                <span>₹{calculateSubtotal().toFixed(2)}</span>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-green-600">
+                  <span>Discount</span>
+                  <span>-₹{appliedCoupon.discountAmount.toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-gray-600">
                 <span>Shipping</span>
                 <span style={{ color: '#b8a78f' }}>Free</span>
