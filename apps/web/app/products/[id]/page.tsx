@@ -276,7 +276,7 @@ export default function ProductDetailPage() {
                             ? 'ring-2'
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
-                        style={selectedImageIndex === index ? { borderColor: '#000000', ringColor: '#cccccc' } : {}}
+                        style={selectedImageIndex === index ? { borderColor: '#000000' } : {}}
                       >
                         <img
                           src={optimizeImageUrl(image, 150)}
